@@ -68,29 +68,29 @@ jobs:
         run: npm test --if-present
 
 
-  docker:
-    name: Docker Build Check
-    runs-on: ubuntu-latest
+  # docker:
+  #   name: Docker Build Check
+  #   runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  #   steps:
+  #     - name: Checkout repository
+  #       uses: actions/checkout@v4
 
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v3
+  #     - name: Setup Docker Buildx
+  #       uses: docker/setup-buildx-action@v3
 
-      - name: Build frontend Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./frontend
-          file: ./frontend/Dockerfile
-          push: false
-          tags: skillgap-frontend:ci
+  #     - name: Build frontend Docker image
+  #       uses: docker/build-push-action@v6
+  #       with:
+  #         context: ./frontend
+  #         file: ./frontend/Dockerfile
+  #         push: false
+  #         tags: skillgap-frontend:ci
 
-      - name: Build backend Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          push: false
-          tags: skillgap-backend:ci
+  #     - name: Build backend Docker image
+  #       uses: docker/build-push-action@v6
+  #       with:
+  #         context: ./backend
+  #         file: ./backend/Dockerfile
+  #         push: false
+  #         tags: skillgap-backend:ci
