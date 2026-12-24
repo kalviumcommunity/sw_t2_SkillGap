@@ -1,4 +1,4 @@
-
+const pool = require("./config/db");
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
@@ -10,12 +10,26 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Health check
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    status: "healthy",
-    message: "SkillGap API is running"
-  });
+app.get("/api/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+
+
+    res.status(200).json({
+      status: "healthy",
+      application: "running",
+      database: "connected"
+    });
+  } catch (error) {
+    console.error("Database health check failed:", error.message);
+
+
+    res.status(503).json({
+      status: "unhealthy",
+      application: "running",
+      database: "disconnected"
+    });
+  }
 });
 
 // Skill analysis routes
