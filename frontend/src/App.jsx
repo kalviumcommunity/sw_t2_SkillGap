@@ -1,22 +1,37 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import { useEffect, useState } from "react";
+
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+
+
+import LandingPage from "./pages/LandingPage";
+import AnalyzePage from "./pages/AnalyzePage";
+import AboutPage from "./pages/AboutPage";
+
+
+import "./App.css";
+
 
 function App() {
-  const [message, setMessage] = useState("Connecting...");
-
-  useEffect(() => {
-    fetch("http://localhost:5000/api/health")
-      .then((response) => response.json())
-      .then((data) => setMessage(data.message))
-      .catch(() => setMessage("Backend connection failed"));
-  }, []);
-
   return (
-    <div>
-      <h1>SkillGap</h1>
-      <p>Backend Status: {message}</p>
-    </div>
+    <BrowserRouter>
+      <div className="app">
+        <Navbar />
+
+
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/analyze" element={<AnalyzePage />} />
+          <Route path="/about" element={<AboutPage />} />
+        </Routes>
+
+
+        <Footer />
+      </div>
+    </BrowserRouter>
   );
 }
+
 
 export default App;
