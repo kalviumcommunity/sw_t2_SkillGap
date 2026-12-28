@@ -1,136 +1,222 @@
 import { useState } from "react";
+import "../App.css";
 
 
 function AnalyzePage() {
-  const [existingSkills, setExistingSkills] = useState("");
-  const [requiredSkills, setRequiredSkills] = useState("");
-  const [results, setResults] = useState(null);
+  const [resume, setResume] = useState(null);
+  const [jobDescription, setJobDescription] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
 
 
-  const handleAnalyze = () => {
-    const studentSkills = existingSkills
-      .split(",")
-      .map(skill => skill.trim())
-      .filter(Boolean);
+  // Validate selected file
+  const validateFile = (file) => {
+    if (!file) return "Please select a file.";
 
 
-    const jobSkills = requiredSkills
-      .split(",")
-      .map(skill => skill.trim())
-      .filter(Boolean);
+    const allowedExtensions = [".pdf", ".docx"];
+    const extension = file.name
+      .substring(file.name.lastIndexOf("."))
+      .toLowerCase();
 
 
-    if (!studentSkills.length || !jobSkills.length) {
-      alert("Please enter both skill lists.");
+    if (!allowedExtensions.includes(extension)) {
+      return "Only PDF and DOCX files are allowed.";
+    }
+
+
+    if (file.size > 5 * 1024 * 1024) {
+      return "File size must be below 5 MB.";
+    }
+
+
+    return null;
+  };
+
+
+  const handleResumeChange = (event) => {
+    const file = event.target.files[0];
+
+
+    setMessage("");
+
+
+    const error = validateFile(file);
+
+
+    if (error) {
+      setResume(null);
+      event.target.value = "";
+      setMessage(error);
+      setMessageType("error");
       return;
     }
 
 
-    const studentSkillMap = new Map(
-      studentSkills.map(skill => [
-        skill.toLowerCase(),
-        skill
-      ])
-    );
+    setResume(file);
+  };
 
 
-    const matchedSkills = [];
-    const missingSkills = [];
+  const handleJobDescriptionChange = (event) => {
+    const file = event.target.files[0];
 
 
-    jobSkills.forEach(skill => {
-      if (studentSkillMap.has(skill.toLowerCase())) {
-        matchedSkills.push(skill);
-      } else {
-        missingSkills.push(skill);
+    setMessage("");
+
+
+    const error = validateFile(file);
+
+
+    if (error) {
+      setJobDescription(null);
+      event.target.value = "";
+      setMessage(error);
+      setMessageType("error");
+      return;
+    }
+
+
+    setJobDescription(file);
+  };
+
+
+  // Upload both files to backend
+  const handleUpload = async () => {
+    if (!resume || !jobDescription) {
+      setMessage("Please select both resume and job description.");
+      setMessageType("error");
+      return;
+    }
+
+
+    const formData = new FormData();
+
+
+    formData.append("resume", resume);
+    formData.append("jobDescription", jobDescription);
+
+
+    try {
+      setLoading(true);
+      setMessage("");
+
+
+      const response = await fetch(
+        "http://localhost:5000/api/upload",
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+
+      const data = await response.json();
+
+
+      if (!response.ok) {
+        throw new Error(data.message || "Upload failed.");
       }
-    });
 
 
-    const matchingPercentage = Math.round(
-      matchedSkills.length / jobSkills.length * 100
-    );
+      setMessage("Documents uploaded successfully!");
+      setMessageType("success");
 
 
-    setResults({
-      matchedSkills,
-      missingSkills,
-      matchingPercentage
-    });
+      console.log("Upload response:", data);
+
+
+    } catch (error) {
+      setMessage(error.message || "Unable to connect to backend.");
+      setMessageType("error");
+    } finally {
+      setLoading(false);
+    }
   };
 
 
   return (
-    <main className="page-container">
-      <h1>Analyze Your Skills</h1>
-      <p>Enter your skills and compare them with job requirements.</p>
+    <div className="page-container upload-page">
 
 
-      <section className="input-section">
-        <div className="form-group">
-          <label>Existing Skills</label>
-          <textarea
-            value={existingSkills}
-            onChange={e => setExistingSkills(e.target.value)}
-            placeholder="Python, Java, SQL, HTML"
+      <div className="upload-header">
+        <h1>SkillGap Analysis</h1>
+        <p>
+          Upload your resume and the company job description
+          to begin your skill gap analysis.
+        </p>
+      </div>
+
+
+      <div className="upload-container">
+
+
+        {/* Resume Upload */}
+        <div className="upload-card">
+          <h2>Upload Your Resume</h2>
+
+
+          <p>Choose your resume in PDF or DOCX format.</p>
+
+
+          <input
+            type="file"
+            accept=".pdf,.docx"
+            onChange={handleResumeChange}
           />
+
+
+          {resume && (
+            <p className="selected-file">
+              Selected: {resume.name}
+            </p>
+          )}
         </div>
 
 
-        <div className="form-group">
-          <label>Required Job Skills</label>
-          <textarea
-            value={requiredSkills}
-            onChange={e => setRequiredSkills(e.target.value)}
-            placeholder="Python, SQL, React, Node.js"
+        {/* Job Description Upload */}
+        <div className="upload-card">
+          <h2>Upload Job Description</h2>
+
+
+          <p>Choose the company's job description.</p>
+
+
+          <input
+            type="file"
+            accept=".pdf,.docx"
+            onChange={handleJobDescriptionChange}
           />
+
+
+          {jobDescription && (
+            <p className="selected-file">
+              Selected: {jobDescription.name}
+            </p>
+          )}
         </div>
 
 
-        <button onClick={handleAnalyze}>
-          Analyze Skills
-        </button>
-      </section>
+      </div>
 
 
-      {results && (
-        <section className="results-section">
-          <h2>Analysis Results</h2>
+      <button
+        className="upload-button"
+        onClick={handleUpload}
+        disabled={loading}
+      >
+        {loading ? "Uploading..." : "Upload Documents"}
+      </button>
 
 
-          <div className="percentage">
-            <h3>{results.matchingPercentage}%</h3>
-            <p>Skill Match</p>
-          </div>
-
-
-          <div className="result-columns">
-            <div className="result-card">
-              <h3>Matched Skills</h3>
-              {results.matchedSkills.length ? (
-                <ul>
-                  {results.matchedSkills.map(skill => (
-                    <li key={skill}>{skill}</li>
-                  ))}
-                </ul>
-              ) : <p>No matched skills.</p>}
-            </div>
-
-
-            <div className="result-card">
-              <h3>Missing Skills</h3>
-              {results.missingSkills.length ? (
-                <ul>
-                  {results.missingSkills.map(skill => (
-                    <li key={skill}>{skill}</li>
-                  ))}
-                </ul>
-              ) : <p>No missing skills.</p>}
-            </div>
-          </div>
-        </section>
+      {message && (
+        <p className={`upload-message ${messageType}`}>
+          {message}
+        </p>
       )}
-    </main>
+
+
+    </div>
   );
 }
 
