@@ -1,6 +1,7 @@
 const pool = require("./config/db");
 const express = require("express");
 const cors = require("cors");
+const uploadRoutes = require("./routes/uploadRoutes");
 require("dotenv").config();
 
 const skillRoutes = require("./routes/skillRoutes");
@@ -9,6 +10,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/upload", uploadRoutes);
 
 app.get("/api/health", async (req, res) => {
   try {
