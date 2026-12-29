@@ -11,4 +11,4 @@ node_modules/
 
 # Uploaded documents
 backend/uploads/*
-!backend/uploads/.gitkeep
+!backend/uploads/.gitkeepc
