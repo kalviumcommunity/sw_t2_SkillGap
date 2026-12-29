@@ -5,6 +5,12 @@ import "../App.css";
 function AnalyzePage() {
   const [resume, setResume] = useState(null);
   const [jobDescription, setJobDescription] = useState(null);
+
+
+  const [resumeText, setResumeText] = useState("");
+  const [jobDescriptionText, setJobDescriptionText] = useState("");
+
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
@@ -16,6 +22,8 @@ function AnalyzePage() {
 
 
     const allowedExtensions = [".pdf", ".docx"];
+
+
     const extension = file.name
       .substring(file.name.lastIndexOf("."))
       .toLowerCase();
@@ -40,6 +48,7 @@ function AnalyzePage() {
 
 
     setMessage("");
+    setResumeText("");
 
 
     const error = validateFile(file);
@@ -63,6 +72,7 @@ function AnalyzePage() {
 
 
     setMessage("");
+    setJobDescriptionText("");
 
 
     const error = validateFile(file);
@@ -81,7 +91,7 @@ function AnalyzePage() {
   };
 
 
-  // Upload both files to backend
+  // Upload both files and receive extracted text
   const handleUpload = async () => {
     if (!resume || !jobDescription) {
       setMessage("Please select both resume and job description.");
@@ -100,6 +110,8 @@ function AnalyzePage() {
     try {
       setLoading(true);
       setMessage("");
+      setResumeText("");
+      setJobDescriptionText("");
 
 
       const response = await fetch(
@@ -114,12 +126,28 @@ function AnalyzePage() {
       const data = await response.json();
 
 
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
         throw new Error(data.message || "Upload failed.");
       }
 
 
-      setMessage("Documents uploaded successfully!");
+      // Store extracted text from backend
+      const extracted = data.extractedText;
+
+
+      if (
+        typeof extracted?.resumeText !== "string" ||
+        typeof extracted?.jobDescriptionText !== "string"
+      ) {
+        throw new Error("Extracted document text is missing.");
+      }
+
+
+      setResumeText(extracted.resumeText);
+      setJobDescriptionText(extracted.jobDescriptionText);
+
+
+      setMessage("Documents uploaded and text extracted successfully!");
       setMessageType("success");
 
 
@@ -205,7 +233,7 @@ function AnalyzePage() {
         onClick={handleUpload}
         disabled={loading}
       >
-        {loading ? "Uploading..." : "Upload Documents"}
+        {loading ? "Extracting Text..." : "Upload Documents"}
       </button>
 
 
@@ -213,6 +241,30 @@ function AnalyzePage() {
         <p className={`upload-message ${messageType}`}>
           {message}
         </p>
+      )}
+
+
+      {/* Extracted Document Results */}
+      {resumeText && jobDescriptionText && (
+        <div className="extracted-results">
+
+
+          <h2>Document Extraction Results</h2>
+
+
+          <div className="text-card">
+            <h3>Resume Text</h3>
+            <pre>{resumeText}</pre>
+          </div>
+
+
+          <div className="text-card">
+            <h3>Job Description Text</h3>
+            <pre>{jobDescriptionText}</pre>
+          </div>
+
+
+        </div>
       )}
 
 
