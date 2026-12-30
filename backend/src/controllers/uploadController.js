@@ -1,13 +1,15 @@
 
 const path = require("path");
+
 const { extractText } = require("../services/documentParser");
+const { extractSkills } = require("../services/skillExtractor");
+const { compareSkills } = require("../services/skillMatcher");
 
 const uploadDocuments = async (req, res) => {
   try {
     const resume = req.files?.resume?.[0];
     const jobDescription = req.files?.jobDescription?.[0];
 
-    // Check whether both files are uploaded
     if (!resume || !jobDescription) {
       return res.status(400).json({
         success: false,
@@ -15,10 +17,7 @@ const uploadDocuments = async (req, res) => {
       });
     }
 
-    console.log("Resume file:", resume.originalname);
-    console.log("Job Description file:", jobDescription.originalname);
-
-    // Extract text from both documents
+    // Extract text from documents
     const resumeText = await extractText(
       resume.path,
       path.extname(resume.originalname).toLowerCase()
@@ -29,37 +28,47 @@ const uploadDocuments = async (req, res) => {
       path.extname(jobDescription.originalname).toLowerCase()
     );
 
-    console.log("Resume text length:", resumeText.length);
-    console.log("Job Description text length:", jobDescriptionText.length);
+    // Extract skills from both documents
+    const resumeSkills = extractSkills(resumeText);
+
+    const jobDescriptionSkills = extractSkills(jobDescriptionText);
+
+    // Compare resume skills with required skills
+    const analysis = compareSkills(
+      resumeSkills,
+      jobDescriptionSkills
+    );
 
     return res.status(200).json({
       success: true,
-      message: "Documents uploaded and text extracted successfully!",
+      message: "Skill gap analysis completed successfully.",
 
       files: {
         resume: {
           filename: resume.filename,
           originalName: resume.originalname
         },
-
         jobDescription: {
           filename: jobDescription.filename,
           originalName: jobDescription.originalname
         }
       },
 
-      extractedText: {
-        resumeText,
-        jobDescriptionText
-      }
+      extractedSkills: {
+        resumeSkills,
+        jobDescriptionSkills
+      },
+
+      analysis
     });
 
   } catch (error) {
-    console.error("Upload/Extraction error:", error.message);
+    console.error("Document analysis error:", error.message);
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Something went wrong while processing documents."
+      message: error.message ||
+        "Something went wrong while processing documents."
     });
   }
 };
