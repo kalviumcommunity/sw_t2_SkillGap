@@ -1,5 +1,8 @@
 
 const path = require("path");
+const {
+  getRecommendations
+} = require("../services/recommendationService");
 
 const { extractText } = require("../services/documentParser");
 const { extractSkills } = require("../services/skillExtractor");
@@ -38,6 +41,9 @@ const uploadDocuments = async (req, res) => {
       resumeSkills,
       jobDescriptionSkills
     );
+    const recommendations = getRecommendations(
+      analysis.missingSkills
+    );
 
     return res.status(200).json({
       success: true,
@@ -59,7 +65,9 @@ const uploadDocuments = async (req, res) => {
         jobDescriptionSkills
       },
 
-      analysis
+      analysis,
+
+      recommendations
     });
 
   } catch (error) {
