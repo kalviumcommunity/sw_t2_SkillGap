@@ -11,6 +11,14 @@ function AnalyzePage() {
   const [jobDescriptionText, setJobDescriptionText] = useState("");
 
 
+  const [resumeSkills, setResumeSkills] = useState([]);
+  const [jobDescriptionSkills, setJobDescriptionSkills] = useState([]);
+  const [matchedSkills, setMatchedSkills] = useState([]);
+  const [missingSkills, setMissingSkills] = useState([]);
+  const [matchingPercentage, setMatchingPercentage] = useState(0);
+  const [analysisCompleted, setAnalysisCompleted] = useState(false);
+
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
@@ -43,12 +51,24 @@ function AnalyzePage() {
   };
 
 
+  const resetResults = () => {
+    setResumeText("");
+    setJobDescriptionText("");
+    setResumeSkills([]);
+    setJobDescriptionSkills([]);
+    setMatchedSkills([]);
+    setMissingSkills([]);
+    setMatchingPercentage(0);
+    setAnalysisCompleted(false);
+  };
+
+
   const handleResumeChange = (event) => {
     const file = event.target.files[0];
 
 
     setMessage("");
-    setResumeText("");
+    resetResults();
 
 
     const error = validateFile(file);
@@ -72,7 +92,7 @@ function AnalyzePage() {
 
 
     setMessage("");
-    setJobDescriptionText("");
+    resetResults();
 
 
     const error = validateFile(file);
@@ -91,7 +111,7 @@ function AnalyzePage() {
   };
 
 
-  // Upload both files and receive extracted text
+  // Upload documents and receive skill analysis
   const handleUpload = async () => {
     if (!resume || !jobDescription) {
       setMessage("Please select both resume and job description.");
@@ -101,8 +121,6 @@ function AnalyzePage() {
 
 
     const formData = new FormData();
-
-
     formData.append("resume", resume);
     formData.append("jobDescription", jobDescription);
 
@@ -110,8 +128,7 @@ function AnalyzePage() {
     try {
       setLoading(true);
       setMessage("");
-      setResumeText("");
-      setJobDescriptionText("");
+      resetResults();
 
 
       const response = await fetch(
@@ -131,27 +148,38 @@ function AnalyzePage() {
       }
 
 
-      // Store extracted text from backend
-      const extracted = data.extractedText;
-
-
-      if (
-        typeof extracted?.resumeText !== "string" ||
-        typeof extracted?.jobDescriptionText !== "string"
-      ) {
-        throw new Error("Extracted document text is missing.");
+      // Store extracted document text if backend returns it
+      if (data.extractedText) {
+        setResumeText(data.extractedText.resumeText || "");
+        setJobDescriptionText(
+          data.extractedText.jobDescriptionText || ""
+        );
       }
 
 
-      setResumeText(extracted.resumeText);
-      setJobDescriptionText(extracted.jobDescriptionText);
+      // Store extracted skills
+      setResumeSkills(data.extractedSkills?.resumeSkills || []);
+      setJobDescriptionSkills(
+        data.extractedSkills?.jobDescriptionSkills || []
+      );
 
 
-      setMessage("Documents uploaded and text extracted successfully!");
+      // Store comparison results
+      setMatchedSkills(data.analysis?.matchedSkills || []);
+      setMissingSkills(data.analysis?.missingSkills || []);
+      setMatchingPercentage(
+        data.analysis?.matchingPercentage ?? 0
+      );
+
+
+      setAnalysisCompleted(true);
+
+
+      setMessage("Skill gap analysis completed successfully!");
       setMessageType("success");
 
 
-      console.log("Upload response:", data);
+      console.log("Analysis response:", data);
 
 
     } catch (error) {
@@ -182,8 +210,6 @@ function AnalyzePage() {
         {/* Resume Upload */}
         <div className="upload-card">
           <h2>Upload Your Resume</h2>
-
-
           <p>Choose your resume in PDF or DOCX format.</p>
 
 
@@ -205,8 +231,6 @@ function AnalyzePage() {
         {/* Job Description Upload */}
         <div className="upload-card">
           <h2>Upload Job Description</h2>
-
-
           <p>Choose the company's job description.</p>
 
 
@@ -233,7 +257,7 @@ function AnalyzePage() {
         onClick={handleUpload}
         disabled={loading}
       >
-        {loading ? "Extracting Text..." : "Upload Documents"}
+        {loading ? "Analyzing Skills..." : "Analyze Skills"}
       </button>
 
 
@@ -244,7 +268,81 @@ function AnalyzePage() {
       )}
 
 
-      {/* Extracted Document Results */}
+      {/* Skill Analysis Results */}
+      {analysisCompleted && (
+        <div className="extracted-results">
+
+
+          <h2>Skill Analysis Results</h2>
+
+
+          <div className="text-card">
+            <h3>Resume Skills</h3>
+            {resumeSkills.length > 0 ? (
+              <ul>
+                {resumeSkills.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No recognized skills found in resume.</p>
+            )}
+          </div>
+
+
+          <div className="text-card">
+            <h3>Required Job Skills</h3>
+            {jobDescriptionSkills.length > 0 ? (
+              <ul>
+                {jobDescriptionSkills.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No recognized skills found in job description.</p>
+            )}
+          </div>
+
+
+          <div className="text-card">
+            <h3>Matched Skills</h3>
+            {matchedSkills.length > 0 ? (
+              <ul>
+                {matchedSkills.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No matched skills found.</p>
+            )}
+          </div>
+
+
+          <div className="text-card">
+            <h3>Missing Skills</h3>
+            {missingSkills.length > 0 ? (
+              <ul>
+                {missingSkills.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>No missing skills found.</p>
+            )}
+          </div>
+
+
+          <div className="text-card">
+            <h3>Matching Percentage</h3>
+            <h2>{matchingPercentage}%</h2>
+          </div>
+
+
+        </div>
+      )}
+
+
+      {/* Extracted Text (optional) */}
       {resumeText && jobDescriptionText && (
         <div className="extracted-results">
 
