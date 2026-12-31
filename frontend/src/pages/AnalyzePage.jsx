@@ -17,6 +17,7 @@ function AnalyzePage() {
   const [missingSkills, setMissingSkills] = useState([]);
   const [matchingPercentage, setMatchingPercentage] = useState(0);
   const [analysisCompleted, setAnalysisCompleted] = useState(false);
+  const [recommendations, setRecommendations] = useState([]);
 
 
   const [loading, setLoading] = useState(false);
@@ -60,6 +61,7 @@ function AnalyzePage() {
     setMissingSkills([]);
     setMatchingPercentage(0);
     setAnalysisCompleted(false);
+    setRecommendations([]);
   };
 
 
@@ -167,6 +169,7 @@ function AnalyzePage() {
       // Store comparison results
       setMatchedSkills(data.analysis?.matchedSkills || []);
       setMissingSkills(data.analysis?.missingSkills || []);
+      setRecommendations(data.recommendations || []);
       setMatchingPercentage(
         data.analysis?.matchingPercentage ?? 0
       );
@@ -331,8 +334,43 @@ function AnalyzePage() {
             )}
           </div>
 
+          {/* Learning Resource Recommendations */}
+<div className="text-card">
+  <h3>Recommended Learning Resources</h3>
 
-          <div className="text-card">
+
+  {recommendations.length > 0 ? (
+    recommendations.map((item) => (
+      <div key={item.skill}>
+        <h4>{item.skill}</h4>
+
+
+        {item.resources.length > 0 ? (
+          <ul>
+            {item.resources.map((resource, index) => (
+              <li key={`${item.skill}-${index}`}>
+                            <a
+                              href={resource.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {resource.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>No learning resources available yet.</p>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <p>No learning recommendations available.</p>
+              )}
+            </div>
+            
+            
+                      <div className="text-card">
             <h3>Matching Percentage</h3>
             <h2>{matchingPercentage}%</h2>
           </div>
